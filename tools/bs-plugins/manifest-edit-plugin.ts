@@ -69,6 +69,14 @@ export class ManifestEditPlugin implements CompilerPlugin {
             }
         }
 
+        // NoShorts fork: the Shorts filter is on unless PLAYLET_ALLOW_SHORTS=1 is set at build time.
+        // Only the lib manifest has NO_SHORTS; the replace is a no-op for the app.
+        const noShorts = process.env.PLAYLET_ALLOW_SHORTS !== '1';
+        if (/NO_SHORTS=(true|false)/i.test(manifestContent)) {
+            builder.logger.log(`Setting bs_const NO_SHORTS to ${noShorts}`)
+            manifestContent = manifestContent.replace(/NO_SHORTS=(true|false)/i, `NO_SHORTS=${noShorts}`);
+        }
+
         // Test flag
         // @ts-ignore
         const testMode = !!builder.options.testMode;

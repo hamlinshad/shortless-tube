@@ -1,0 +1,242 @@
+' NoShorts: the fork's Shorts filter.
+'
+' Two checks live here, and nowhere else:
+'   1. IsShortNode: used by Innertube.ParseNode, the single place every InnerTube
+'      response is walked, to drop Shorts renderers from every feed (home,
+'      subscriptions, trending, search, channels, playlists, mixes, related, end screen).
+'   2. IsShortPlayback: used by VideoContentJob, the single place every video is
+'      loaded for playback (UI, autoplay, deep links, web app, cast). It fails closed.
+'
+' The filter is on unless the lib is built with PLAYLET_ALLOW_SHORTS=1, which sets
+' the NO_SHORTS bs_const to false (see tools/bs-plugins/manifest-edit-plugin.ts).
+
+import "pkg:/source/utils/ObjectUtils.bs"
+import "pkg:/source/utils/StringUtils.bs"
+import "pkg:/source/utils/Types.bs"
+
+namespace NoShorts
+
+    ' Shorts can be up to 3 minutes long.
+    const MAX_SHORT_SECONDS = 180
+
+    function IsEnabled() as boolean
+        #if NO_SHORTS
+            return true
+        #else
+            return false
+        #end if
+    end function
+
+    ' Signal 1: how YouTube itself marks Shorts in InnerTube responses.
+    ' nodeType is the renderer key (e.g. "videoRenderer"), nodeData its value.
+    function IsShortNode(nodeType as string, nodeData as dynamic) as boolean
+        if nodeType = "reelShelfRenderer" or nodeType = "reelItemRenderer" or nodeType = "shortsLockupViewModel"
+            return true
+        end if
+
+        if not IsAssociativeArray(nodeData)
+            return false
+        end if
+
+        contentType = ValidString(nodeData["contentType"])
+        if contentType = "LOCKUP_CONTENT_TYPE_SHORT" or contentType = "TILE_CONTENT_TYPE_SHORTS"
+            return true
+        end if
+
+        ' Shelves branded as Shorts (e.g. the "Shorts" shelf on home and search)
+        iconType = ValidString(ObjectUtils.Dig(nodeData, ["icon", "iconType"]))
+        if iconType.StartsWith("YOUTUBE_SHORTS")
+            return true
+        end if
+
+        ' The "SHORTS" time status overlay on the thumbnail
+        if HasShortsOverlay(nodeData["thumbnailOverlays"]) or HasShortsOverlay(ObjectUtils.Dig(nodeData, ["header", "tileHeaderRenderer", "thumbnailOverlays"]))
+            return true
+        end if
+
+        ' Tapping it opens the Shorts player
+        commands = [
+            nodeData["navigationEndpoint"]
+            nodeData["onSelectCommand"]
+            ObjectUtils.Dig(nodeData, ["onTap", "innertubeCommand"])
+            ObjectUtils.Dig(nodeData, ["rendererContext", "commandContext", "onTap", "innertubeCommand"])
+        ]
+        for each command in commands
+            if IsShortsCommand(command)
+                return true
+            end if
+        end for
+
+        return false
+    end function
+
+    function HasShortsOverlay(overlays as dynamic) as boolean
+        if not IsArray(overlays)
+            return false
+        end if
+        for each overlay in overlays
+            style = ValidString(ObjectUtils.Dig(overlay, ["thumbnailOverlayTimeStatusRenderer", "style"]))
+            if style = "SHORTS"
+                return true
+            end if
+        end for
+        return false
+    end function
+
+    function IsShortsCommand(command as dynamic) as boolean
+        if not IsAssociativeArray(command)
+            return false
+        end if
+        if command.DoesExist("reelWatchEndpoint")
+            return true
+        end if
+        pageType = ValidString(ObjectUtils.Dig(command, ["commandMetadata", "webCommandMetadata", "webPageType"]))
+        if pageType = "WEB_PAGE_TYPE_SHORTS"
+            return true
+        end if
+        url = ValidString(ObjectUtils.Dig(command, ["commandMetadata", "webCommandMetadata", "url"]))
+        return url.StartsWith("/shorts/")
+    end function
+
+    ' Best-effort video ID of a dropped node, for the playback gate's cross-check.
+    function GetNodeVideoId(nodeData as dynamic) as string
+        if not IsAssociativeArray(nodeData)
+            return ""
+        end if
+        paths = [
+            ["videoId"]
+            ["contentId"]
+            ["onTap", "innertubeCommand", "reelWatchEndpoint", "videoId"]
+            ["navigationEndpoint", "reelWatchEndpoint", "videoId"]
+            ["navigationEndpoint", "watchEndpoint", "videoId"]
+            ["onSelectCommand", "reelWatchEndpoint", "videoId"]
+            ["onSelectCommand", "watchEndpoint", "videoId"]
+        ]
+        for each path in paths
+            videoId = ValidString(ObjectUtils.Dig(nodeData, path))
+            if videoId <> ""
+                return videoId
+            end if
+        end for
+        return ""
+    end function
+
+    ' Called by the parser whenever it drops a Short.
+    function RecordDropped(nodeData as dynamic, context as object) as void
+        videoId = GetNodeVideoId(nodeData)
+        if videoId = ""
+            return
+        end if
+        if not IsAssociativeArray(context.droppedShortIds)
+            context.droppedShortIds = {}
+        end if
+        context.droppedShortIds[videoId] = true
+    end function
+
+    ' Signal 4, applied to the player response at playback time. Fails closed:
+    ' returns true (block) when it can't tell.
+    ' A video is treated as a Short when it is 3 minutes or less AND vertical,
+    ' or 3 minutes or less with no way to read its dimensions.
+    ' Live streams are allowed: Shorts are never live.
+    function IsShortPlayback(metadata as dynamic) as boolean
+        if not IsAssociativeArray(metadata)
+            return true
+        end if
+
+        ' YouTube's own flag in the player microformat (verified 40/40), when the client returns it
+        if ValidBool(metadata.isShortsEligible)
+            return true
+        end if
+
+        if ValidBool(metadata.liveNow) or ValidBool(metadata.isPostLiveDvr) or ValidBool(metadata.hasLiveStreamingData)
+            return false
+        end if
+
+        lengthSeconds = metadata.lengthSeconds
+        if IsString(lengthSeconds)
+            lengthSeconds = lengthSeconds.ToInt()
+        end if
+        if not IsNumber(lengthSeconds) or lengthSeconds <= 0
+            return true
+        end if
+        if lengthSeconds > MAX_SHORT_SECONDS
+            return false
+        end if
+
+        ' The embed size is 405x720 for Shorts; prefer it over the stream sizes when present
+        orientation = ""
+        if IsAssociativeArray(metadata.embedSize)
+            orientation = GetOrientationFromSize(GetFormatSize(metadata.embedSize))
+        end if
+        if orientation = ""
+            orientation = GetOrientation(metadata)
+        end if
+        if orientation = "landscape"
+            return false
+        end if
+        ' "portrait", "square" or unknown
+        return true
+    end function
+
+    ' Looks at the largest video format. Returns "landscape", "portrait", "square" or "".
+    function GetOrientation(metadata as object) as string
+        bestWidth = 0
+        bestHeight = 0
+        for each listName in ["adaptiveFormats", "formatStreams"]
+            formats = metadata[listName]
+            if IsArray(formats)
+                for each fmt in formats
+                    size = GetFormatSize(fmt)
+                    if size.width * size.height > bestWidth * bestHeight
+                        bestWidth = size.width
+                        bestHeight = size.height
+                    end if
+                end for
+            end if
+        end for
+
+        return GetOrientationFromSize({ width: bestWidth, height: bestHeight })
+    end function
+
+    function GetOrientationFromSize(size as object) as string
+        if size.width <= 0 or size.height <= 0
+            return ""
+        end if
+        if size.width > size.height
+            return "landscape"
+        end if
+        if size.height > size.width
+            return "portrait"
+        end if
+        return "square"
+    end function
+
+    function GetFormatSize(fmt as dynamic) as object
+        result = { width: 0, height: 0 }
+        if not IsAssociativeArray(fmt)
+            return result
+        end if
+        width = fmt["width"]
+        height = fmt["height"]
+        if IsString(width)
+            width = width.ToInt()
+        end if
+        if IsString(height)
+            height = height.ToInt()
+        end if
+        if IsNumber(width) and IsNumber(height)
+            result.width = width
+            result.height = height
+            return result
+        end if
+        ' Invidious style: "1280x720"
+        size = ValidString(fmt["size"])
+        parts = size.Split("x")
+        if parts.Count() = 2
+            result.width = parts[0].ToInt()
+            result.height = parts[1].ToInt()
+        end if
+        return result
+    end function
+
+end namespace

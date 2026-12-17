@@ -1,5 +1,6 @@
 import "pkg:/components/Services/Innertube/NodesParser.bs"
 import "pkg:/source/services/HttpClient.bs"
+import "pkg:/source/utils/NoShorts.bs"
 import "pkg:/source/utils/ObjectUtils.bs"
 import "pkg:/source/utils/StringUtils.bs"
 import "pkg:/source/utils/Types.bs"
@@ -30,6 +31,10 @@ namespace Innertube
             }
             generateVideoThumbnails: true
         })
+        ' NoShorts fork: force the filter for every caller, whatever the preference says.
+        if NoShorts.IsEnabled()
+            context.disableShorts = true
+        end if
 
         Innertube.ParseNode(containers, context)
 

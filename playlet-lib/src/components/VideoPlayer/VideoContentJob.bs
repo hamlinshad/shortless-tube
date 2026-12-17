@@ -5,6 +5,7 @@ import "pkg:/components/Services/Invidious/InvidiousService.bs"
 import "pkg:/source/utils/CancellationUtils.bs"
 import "pkg:/source/utils/Locale.bs"
 import "pkg:/source/utils/MessagePortUtils.bs"
+import "pkg:/source/utils/NoShorts.bs"
 
 enum StreamSource
     None = ""
@@ -131,6 +132,19 @@ function ExecuteJob() as void
         return
     end if
 
+    ' NoShorts fork: every playback route (UI, autoplay, deep link, web app, cast) ends here.
+    if NoShorts.IsEnabled() and IsShortForPlayback(contentNode.videoId, metadata, backend, cancellation)
+        if JobIsCancelled()
+            JobCancel()
+            return
+        end if
+        LogInfo("NoShorts: refusing to play", contentNode.videoId)
+        ' Keeping metadata lets the player move on to the next (filtered) recommendation.
+        contentNode.addFields({ metadata: metadata, videoLoadId: videoLoadId })
+        JobError("Shorts aren't available in this app.")
+        return
+    end if
+
     streamSource = SelectStreamSource(metadata)
     streamUrls = CreateStreamUrls(streamSource, metadata, videoLoadId, service, preferencesNode, backend, playletServerPort)
     if streamUrls.Count() = 0
@@ -192,6 +206,25 @@ function ExecuteJob() as void
     if metadata.liveNow = true
         contentNode.Live = true
     end if
+end function
+
+' Fails closed: the duration and orientation check blocks when it can't tell.
+' The InnerTube renderer check is an extra signal on top; a network error there doesn't unblock anything.
+function IsShortForPlayback(videoId as string, metadata as object, backend as string, cancellation as object) as boolean
+    if NoShorts.IsShortPlayback(metadata)
+        LogInfo("NoShorts: blocked by duration/orientation", videoId)
+        return true
+    end if
+
+    if backend = "playlet"
+        info = InnertubeService.GetVideoInfoBatched([videoId], { cancellation: cancellation })
+        if IsAssociativeArray(info) and ValidBool(info.isShort)
+            LogInfo("NoShorts: blocked by InnerTube renderer", videoId)
+            return true
+        end if
+    end if
+
+    return false
 end function
 
 function GetSessionData(innertubeNode as object, cancellation as object) as object

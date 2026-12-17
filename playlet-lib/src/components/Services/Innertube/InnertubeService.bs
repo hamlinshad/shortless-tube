@@ -258,9 +258,18 @@ namespace InnertubeService
             end if
         end if
 
-        feeds = Innertube.ParseResponseDataForFeeds(responseData, {
+        parseContext = {
             request: request
-        })
+        }
+        feeds = Innertube.ParseResponseDataForFeeds(responseData, parseContext)
+
+        ' NoShorts fork: used by the playback gate to ask YouTube whether a single video is a Short.
+        if videoIds.Count() = 1 and IsAssociativeArray(parseContext.droppedShortIds) and parseContext.droppedShortIds.DoesExist(videoIds[0])
+            return {
+                videos: []
+                isShort: true
+            }
+        end if
 
         if videoIds.Count() > 1
             if feeds.Count() > 0

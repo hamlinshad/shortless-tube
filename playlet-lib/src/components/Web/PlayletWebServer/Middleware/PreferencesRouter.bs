@@ -1,4 +1,5 @@
 import "pkg:/components/Web/WebServer/Http/HttpRouter.bs"
+import "pkg:/source/utils/NoShorts.bs"
 
 namespace Http
 
@@ -8,6 +9,17 @@ namespace Http
             super()
 
             m.preferencesNode = server.sceneNodes.preferences
+        end function
+
+        ' NoShorts fork: serve the settings model with the locked groups hidden,
+        ' instead of the raw file, so the web app doesn't show them.
+        @get("/config/preferences.json5")
+        function GetPreferencesModel(context as object) as boolean
+            if not NoShorts.IsEnabled()
+                return false
+            end if
+            context.response.Json(m.preferencesNode.prefsModel)
+            return true
         end function
 
         @get("/api/preferences")

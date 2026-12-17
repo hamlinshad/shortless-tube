@@ -1,0 +1,55 @@
+import "pkg:/source/utils/NoShorts.bs"
+
+namespace Tests
+
+    @suite
+    class NoShortsTests extends Rooibos.BaseTestSuite
+
+        @describe("NoShorts.IsShortNode")
+
+        @it("flags Shorts renderers by type")
+        @params("shortsLockupViewModel")
+        @params("reelItemRenderer")
+        @params("reelShelfRenderer")
+        function _(nodeType as string)
+            m.assertTrue(NoShorts.IsShortNode(nodeType, {}))
+        end function
+
+        @it("flags Shorts by content type, overlay, endpoint, page type and URL")
+        function _()
+            m.assertTrue(NoShorts.IsShortNode("lockupViewModel", { contentType: "LOCKUP_CONTENT_TYPE_SHORT" }))
+            m.assertTrue(NoShorts.IsShortNode("tileRenderer", { contentType: "TILE_CONTENT_TYPE_SHORTS" }))
+            m.assertTrue(NoShorts.IsShortNode("gridVideoRenderer", { thumbnailOverlays: [{ thumbnailOverlayTimeStatusRenderer: { style: "SHORTS" } }] }))
+            m.assertTrue(NoShorts.IsShortNode("videoRenderer", { navigationEndpoint: { reelWatchEndpoint: { videoId: "abc" } } }))
+            m.assertTrue(NoShorts.IsShortNode("videoRenderer", { navigationEndpoint: { commandMetadata: { webCommandMetadata: { webPageType: "WEB_PAGE_TYPE_SHORTS" } } } }))
+            m.assertTrue(NoShorts.IsShortNode("videoRenderer", { navigationEndpoint: { commandMetadata: { webCommandMetadata: { url: "/shorts/abc" } } } }))
+            m.assertTrue(NoShorts.IsShortNode("richShelfRenderer", { icon: { iconType: "YOUTUBE_SHORTS_BRAND_24" } }))
+        end function
+
+        @it("keeps regular videos")
+        function _()
+            m.assertFalse(NoShorts.IsShortNode("videoRenderer", { videoId: "abc", navigationEndpoint: { watchEndpoint: { videoId: "abc" } }, thumbnailOverlays: [{ thumbnailOverlayTimeStatusRenderer: { style: "DEFAULT" } }] }))
+            m.assertFalse(NoShorts.IsShortNode("lockupViewModel", { contentType: "LOCKUP_CONTENT_TYPE_VIDEO" }))
+        end function
+
+        @describe("NoShorts.IsShortPlayback")
+
+        @it("blocks or allows by duration and orientation, failing closed")
+        @params({ lengthSeconds: 45, adaptiveFormats: [{ width: 1080, height: 1920 }] }, true)
+        @params({ lengthSeconds: 45, adaptiveFormats: [{ width: 1920, height: 1080 }] }, false)
+        @params({ lengthSeconds: 170, formatStreams: [{ size: "1280x720" }] }, false)
+        @params({ lengthSeconds: 600, adaptiveFormats: [{ width: 1080, height: 1920 }] }, false)
+        @params({ lengthSeconds: 45 }, true)
+        @params({ lengthSeconds: 0 }, true)
+        @params({}, true)
+        @params(invalid, true)
+        @params({ lengthSeconds: 0, liveNow: true }, false)
+        @params({ lengthSeconds: 600, isShortsEligible: true }, true)
+        @params({ lengthSeconds: 45, embedSize: { width: 405, height: 720 }, adaptiveFormats: [{ width: 1920, height: 1080 }] }, true)
+        function _(metadata as dynamic, expected as boolean)
+            m.assertEqual(NoShorts.IsShortPlayback(metadata), expected)
+        end function
+
+    end class
+
+end namespace

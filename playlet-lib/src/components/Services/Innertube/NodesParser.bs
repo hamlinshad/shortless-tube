@@ -3,6 +3,7 @@
 #const DEBUG_THROW_ON_UNKNOWN_NODES = true
 
 import "pkg:/source/utils/Logging.bs"
+import "pkg:/source/utils/NoShorts.bs"
 import "pkg:/source/utils/ObjectUtils.bs"
 import "pkg:/source/utils/StringUtils.bs"
 import "pkg:/source/utils/Types.bs"
@@ -31,6 +32,13 @@ namespace Innertube
                         throw "Unknown node: " + key
                     #end if
                 #end if
+                ' bs:disable-next-line LINT2001
+                continue for
+            end if
+
+            ' NoShorts fork: the one place Shorts are removed from every InnerTube feed.
+            if (context.disableShorts = true or NoShorts.IsEnabled()) and NoShorts.IsShortNode(key, nodeData[key])
+                NoShorts.RecordDropped(nodeData[key], context)
                 ' bs:disable-next-line LINT2001
                 continue for
             end if

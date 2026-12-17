@@ -163,6 +163,18 @@ namespace Innertube
         parsedResponse["formatStreams"] = formats
         parsedResponse["captions"] = ParseCaptions(payload)
 
+        ' NoShorts fork: YouTube's own Shorts markers, when the client's response includes a microformat.
+        microformat = ObjectUtils.Dig(payload, ["microformat", "playerMicroformatRenderer"])
+        if IsAssociativeArray(microformat)
+            if IsBool(microformat["isShortsEligible"])
+                parsedResponse["isShortsEligible"] = microformat["isShortsEligible"]
+            end if
+            embed = microformat["embed"]
+            if IsAssociativeArray(embed) and embed["width"] <> invalid and embed["height"] <> invalid
+                parsedResponse["embedSize"] = { width: embed["width"], height: embed["height"] }
+            end if
+        end if
+
         if not StringUtils.IsNullOrEmpty(videoDetails["title"])
             parsedResponse["title"] = videoDetails["title"]
         end if

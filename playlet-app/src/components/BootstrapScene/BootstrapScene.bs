@@ -33,16 +33,11 @@ function GetPlayletLibUrls() as object
             return [debug]
         #end if
     #else
-        savedUrls = Registry.GetPlayletLibUrlsFromRegistry()
-        if savedUrls <> invalid
-            m.shouldClearRegistryOnLoadFail = true
-            return savedUrls
-        end if
-
-        githubSquashFs = { type: "github-squashfs", link: Manifest.ReadValue("playlet_lib_squashfs_remote_url") }
-        githubZip = { type: "github-zip", link: Manifest.ReadValue("playlet_lib_zip_remote_url") }
+        ' NoShorts fork: always load the library built into this package.
+        ' Upstream downloads the latest upstream library from GitHub (and honours a
+        ' custom library URL saved from settings); either would bypass the Shorts filter.
         embedded = { type: "embedded-zip", link: Manifest.ReadValue("playlet_lib_zip_embedded_url") }
-        return [githubSquashFs, githubZip, embedded]
+        return [embedded]
     #end if
 end function
 
