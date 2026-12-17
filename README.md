@@ -44,7 +44,7 @@ You need a Roku on the same Wi-Fi as a computer. It takes about 5 minutes.
 
 ### 2. Install the app
 1. Download **[`playlet-noshorts.zip`](https://github.com/hamlinshad/shortless-tube/raw/main/download/playlet-noshorts.zip)**. It's also in the [`download/`](download) folder.
-2. On your computer, open `http://<your-roku-ip>` in a browser and sign in as **`rokudev`** with the password from step 1.
+2. On your computer, open `http://<roku-ip>` in a browser and sign in as **`rokudev`** with the password from step 1.
 3. Click **Upload**, choose the zip, then click **Install with zip**.
 4. **Playlet (No Shorts)** opens on the TV. It also appears on the Roku home screen.
 

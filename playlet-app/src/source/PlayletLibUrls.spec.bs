@@ -27,7 +27,7 @@ namespace Tests
         @params("https://github.com/iBicha/playlet/releases/latest/download/playlet-lib.zip")
         @params("https://github.com/iBicha/playlet/releases/download/canary/playlet-lib.zip")
         @params("https://github.com/iBicha/playlet/releases/download/0.10.3/playlet-lib.zip")
-        @params("http://192.168.1.10:8888/playlet-lib.zip")
+        @params("http://10.0.0.10:8888/playlet-lib.zip")
         @params("pkg:/lib/playlet-lib.zip")
         @params("")
         function _(link as string)

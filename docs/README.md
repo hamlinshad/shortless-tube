@@ -189,7 +189,7 @@ When in debug mode, Playlet lib is packaged and served locally on port 8086, and
 
 > Could not load Playlet component library from any of the following urls:
 >
-> - \[debug\] http://192.168.1.x:8086/playlet-lib.zip <!-- markdownlint-disable-line -->
+> - \[debug\] http://<computer-ip>:8086/playlet-lib.zip <!-- markdownlint-disable-line -->
 >   Please restart Playlet.
 >   If the problem persist, contact Playlet authors.
 
@@ -262,7 +262,7 @@ For that reason, the recommended iteration when working on the web app is:
 1. Once Playlet starts, switch to `Playlet Web (dev)` and press play. Do not stop `Playlet (dev)`
 1. The web app should start in the browser
 
-You will notice that the browser tab that just opened shows an url like `http://192.168.1.X:5173/?host=192.168.1.Y:8888`
+You will notice that the browser tab that just opened shows an url like `http://<computer-ip>:5173/?host=<roku-ip>:8888`
 
 This is because the web app will be served from Vite, while API calls to the Playlet will be done to the Playlet lib webserver.
 

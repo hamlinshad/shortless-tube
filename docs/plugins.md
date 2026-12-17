@@ -247,7 +247,7 @@ Consider a real (but simplified) example from Playlet Lib:
 The `Invidious` node is able to provide a link that will be used to login. Let's assume it is something like:
 
 ```bash
-http://192.168.1.2:8888/invidious/login
+http://<roku-ip>:8888/invidious/login
 ```
 
 `Invidious` needs to ask `PlayletWebServer` for the server url, and append `/invidious/login`.
