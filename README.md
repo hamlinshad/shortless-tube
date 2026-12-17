@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hamlinshad/shortless-tube/raw/no-shorts/download/playlet-noshorts.zip"><img alt="Download" src="https://img.shields.io/badge/Download-latest-e62117?style=for-the-badge&logo=roku&logoColor=white"/></a>
+  <a href="https://github.com/hamlinshad/shortless-tube/raw/main/download/playlet-noshorts.zip"><img alt="Download" src="https://img.shields.io/badge/Download-latest-e62117?style=for-the-badge&logo=roku&logoColor=white"/></a>
   <img alt="Based on Playlet v0.48.12" src="https://img.shields.io/badge/based%20on-Playlet%20v0.48.12-6f42c1?style=for-the-badge"/>
   <a href="./LICENSE"><img alt="AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge"/></a>
 </p>
@@ -43,7 +43,7 @@ You need a Roku on the same Wi-Fi as a computer. It takes about 5 minutes.
 3. After it restarts, note the **IP address** the Roku shows. It's four numbers separated by dots. Wherever this guide says `<roku-ip>`, type that address.
 
 ### 2. Install the app
-1. Download **[`playlet-noshorts.zip`](https://github.com/hamlinshad/shortless-tube/raw/no-shorts/download/playlet-noshorts.zip)**. It's also in the [`download/`](download) folder.
+1. Download **[`playlet-noshorts.zip`](https://github.com/hamlinshad/shortless-tube/raw/main/download/playlet-noshorts.zip)**. It's also in the [`download/`](download) folder.
 2. On your computer, open `http://<your-roku-ip>` in a browser and sign in as **`rokudev`** with the password from step 1.
 3. Click **Upload**, choose the zip, then click **Install with zip**.
 4. **Playlet (No Shorts)** opens on the TV. It also appears on the Roku home screen.
